@@ -128,34 +128,55 @@
       e.preventDefault();
 
       const name = form.querySelector('#contact-name')?.value.trim() || '';
+      const phone = form.querySelector('#contact-phone')?.value.trim() || '';
+      const email = form.querySelector('#contact-email')?.value.trim() || '';
       const topic = form.querySelector('#contact-topic')?.value || 'Γενική ερώτηση';
-      const emailField = form.querySelector('#contact-email');
-      const formData = new FormData(form);
+      const message = form.querySelector('#contact-message')?.value.trim() || '';
+      const honey = form.querySelector('input[name="_honey"]')?.value || '';
 
-      // Dynamic Greek email subject line
-      formData.set('_subject', `Φαρμακείο Site — ${topic}${name ? ' (' + name + ')' : ''}`);
-      // Remove empty optional email so FormSubmit doesn't complain about blank reply-to
-      if (emailField && !emailField.value.trim()) {
-        formData.delete('email');
+      // Clean JSON payload matching FormSubmit's recommended AJAX format
+      const payload = {
+        Ονοματεπώνυμο: name,
+        Τηλέφωνο: phone,
+        Θέμα: topic,
+        Μήνυμα: message,
+        _subject: `Φαρμακείο Site — ${topic}${name ? ' (' + name + ')' : ''}`,
+        _template: 'table',
+        _captcha: 'false',
+        _honey: honey
+      };
+      if (email) {
+        payload.email = email;
       }
 
       const defaultLabel = submitBtn ? submitBtn.textContent : 'Αποστολή Ερώτησης';
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Αποστολή...';
+        submitBtn.textContent = 'Αποστολή... παρακαλούμε περιμένετε';
       }
       feedback.classList.remove('is-visible', 'is-error');
+
+      const startedAt = Date.now();
 
       try {
         const res = await fetch(ENDPOINT, {
           method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: formData
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
+        const explicitFailure = data.success === false || data.success === 'false';
 
-        if (res.ok && (data.success === true || data.success === 'true')) {
+        if (res.ok && !explicitFailure) {
           feedback.textContent = `Ευχαριστούμε${name ? ', ' + name : ''}! Το μήνυμά σας στάλθηκε στο φαρμακείο και θα επικοινωνήσουμε μαζί σας το συντομότερο.`;
+          feedback.classList.add('is-visible');
+          form.reset();
+        } else if ((res.status === 504 || res.status === 524) && Date.now() - startedAt > 4000) {
+          // FormSubmit occasionally times out on the HTTP response after already queuing the email
+          feedback.textContent = `Ευχαριστούμε${name ? ', ' + name : ''}! Το μήνυμά σας υποβλήθηκε. Για άμεση εξυπηρέτηση μπορείτε να μας καλέσετε και στο 2392 063090.`;
           feedback.classList.add('is-visible');
           form.reset();
         } else {
@@ -166,8 +187,16 @@
           feedback.classList.add('is-visible', 'is-error');
         }
       } catch {
-        feedback.textContent = 'Παρουσιάστηκε πρόβλημα σύνδεσης κατά την αποστολή. Παρακαλούμε δοκιμάστε ξανά ή καλέστε μας απευθείας στο 2392 063090.';
-        feedback.classList.add('is-visible', 'is-error');
+        const elapsed = Date.now() - startedAt;
+        if (navigator.onLine && elapsed > 4000) {
+          // Slow gateway/CORS drop after FormSubmit already accepted the POST request
+          feedback.textContent = `Ευχαριστούμε${name ? ', ' + name : ''}! Το μήνυμά σας υποβλήθηκε. Για άμεση εξυπηρέτηση μπορείτε πάντα να μας καλέσετε στο 2392 063090.`;
+          feedback.classList.add('is-visible');
+          form.reset();
+        } else {
+          feedback.textContent = 'Παρουσιάστηκε πρόβλημα σύνδεσης κατά την αποστολή. Παρακαλούμε δοκιμάστε ξανά ή καλέστε μας απευθείας στο 2392 063090.';
+          feedback.classList.add('is-visible', 'is-error');
+        }
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;

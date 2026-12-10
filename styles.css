@@ -923,6 +923,38 @@ textarea {
   color: var(--charcoal-500);
 }
 
+.community-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: var(--white);
+  border: 1px solid var(--stone-300);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.2rem;
+  box-shadow: var(--shadow-card);
+}
+
+.community-badge-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.community-badge-title {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--charcoal-950);
+  line-height: 1.25;
+}
+
+.community-badge-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--emerald-700);
+  margin-top: 0.14rem;
+}
+
 .reviews-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
