@@ -1164,6 +1164,12 @@ textarea {
   transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
 }
 
+.field textarea {
+  resize: vertical;
+  min-height: 120px;
+  max-height: 440px;
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus {

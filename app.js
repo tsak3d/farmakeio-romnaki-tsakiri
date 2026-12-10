@@ -228,10 +228,47 @@
     elements.forEach((el) => observer.observe(el));
   }
 
+  function initTextareaResizeLimit() {
+    const contactGrid = document.querySelector('#contact .contact-grid');
+    const textarea = document.getElementById('contact-message');
+    if (!contactGrid || !textarea) return;
+
+    const panels = contactGrid.querySelectorAll('.card-panel');
+    if (panels.length < 2) return;
+    const hoursCard = panels[0];
+    const formCard = panels[1];
+
+    const syncMaxHeight = () => {
+      // Only cap against the neighboring card when side-by-side (2-column desktop layout)
+      const sideBySide = Math.abs(hoursCard.getBoundingClientRect().top - formCard.getBoundingClientRect().top) < 8;
+      if (!sideBySide) {
+        textarea.style.maxHeight = '';
+        return;
+      }
+
+      const nonTextareaHeight = formCard.offsetHeight - textarea.offsetHeight;
+      const maxH = Math.max(120, Math.floor(hoursCard.offsetHeight - nonTextareaHeight));
+      textarea.style.maxHeight = `${maxH}px`;
+
+      if (textarea.offsetHeight > maxH) {
+        textarea.style.height = `${maxH}px`;
+      }
+    };
+
+    syncMaxHeight();
+    window.addEventListener('resize', syncMaxHeight);
+    window.addEventListener('load', syncMaxHeight);
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(syncMaxHeight);
+      ro.observe(hoursCard);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     updateLiveStatus();
     initMobileMenu();
     initInquiryForm();
+    initTextareaResizeLimit();
     initReveal();
     setInterval(updateLiveStatus, 60000);
   });
