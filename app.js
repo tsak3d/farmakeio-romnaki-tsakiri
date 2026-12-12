@@ -124,15 +124,33 @@
 
     const ENDPOINT = 'https://formsubmit.co/ajax/elromnak@gmail.com';
 
+    // Neutralize any URLs / domains / HTML tags so Gmail will not auto-linkify them
+    const defangText = (raw) => {
+      if (!raw) return '';
+      return raw
+        .replace(/<[^>]*>/g, '')
+        .replace(/\bhttps?:\/\//gi, (m) => m.toLowerCase().replace(/^http/, 'hxxp').replace('://', '[://]'))
+        .replace(/\bftp:\/\//gi, 'fxp[://]')
+        .replace(/\bmailto:/gi, 'mailto[:]')
+        .replace(
+          /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,12}(?=(?:\/|\?|#|\s|$|[,;!)\]]))/gi,
+          (domain) => domain.replace(/\./g, '[.]')
+        );
+    };
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const name = form.querySelector('#contact-name')?.value.trim() || '';
+      const rawName = form.querySelector('#contact-name')?.value.trim() || '';
       const phone = form.querySelector('#contact-phone')?.value.trim() || '';
       const email = form.querySelector('#contact-email')?.value.trim() || '';
       const topic = form.querySelector('#contact-topic')?.value || 'Γενική ερώτηση';
-      const message = form.querySelector('#contact-message')?.value.trim() || '';
+      const rawMessage = form.querySelector('#contact-message')?.value.trim() || '';
       const honey = form.querySelector('input[name="_honey"]')?.value || '';
+
+      const name = defangText(rawName);
+      const message = defangText(rawMessage);
+      const hadLinks = name !== rawName || message !== rawMessage;
 
       // Clean JSON payload matching FormSubmit's recommended AJAX format
       const payload = {
@@ -146,6 +164,9 @@
         _captcha: 'false',
         _honey: honey
       };
+      if (hadLinks) {
+        payload.Σημείωση_Ασφαλείας = 'Εντοπίστηκε και απενεργοποιήθηκε σύνδεσμος (link) πριν την αποστολή.';
+      }
       if (email) {
         payload.email = email;
       }
