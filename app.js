@@ -140,6 +140,7 @@
         Τηλέφωνο: phone,
         Θέμα: topic,
         Μήνυμα: message,
+        Συγκατάθεση_Απορρήτου: 'Ναι (αποδοχή Πολιτικής Απορρήτου & Όρων Χρήσης)',
         _subject: `Φαρμακείο Site — ${topic}${name ? ' (' + name + ')' : ''}`,
         _template: 'table',
         _captcha: 'false',
@@ -247,7 +248,7 @@
       }
 
       const nonTextareaHeight = formCard.offsetHeight - textarea.offsetHeight;
-      const maxH = Math.max(120, Math.floor(hoursCard.offsetHeight - nonTextareaHeight));
+      const maxH = Math.max(96, Math.floor(hoursCard.offsetHeight - nonTextareaHeight));
       textarea.style.maxHeight = `${maxH}px`;
 
       if (textarea.offsetHeight > maxH) {
@@ -264,11 +265,46 @@
     }
   }
 
+  function initPrivacyModal() {
+    const modal = document.getElementById('privacy-modal');
+    if (!modal) return;
+
+    const openModal = () => {
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+
+    const closeModal = () => {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+    };
+
+    document.querySelectorAll('[data-open-privacy]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openModal();
+      });
+    });
+
+    modal.querySelectorAll('[data-close-privacy]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     updateLiveStatus();
     initMobileMenu();
     initInquiryForm();
     initTextareaResizeLimit();
+    initPrivacyModal();
     initReveal();
     setInterval(updateLiveStatus, 60000);
   });
